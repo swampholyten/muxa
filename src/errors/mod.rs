@@ -1,7 +1,9 @@
 use axum::{Json, http::StatusCode, response::IntoResponse};
 use thiserror::Error;
 
-use crate::utils::response::ApiResponse;
+use crate::{errors::auth::AuthError, utils::response::ApiResponse};
+
+pub mod auth;
 
 /// Custom error type for the application.
 ///
@@ -15,6 +17,9 @@ pub enum Error {
 
     #[error("Password hashing failed: {0}")]
     PasswordHashingError(String),
+
+    #[error("Authentication Error: {0}")]
+    Auth(#[from] AuthError),
 }
 
 impl IntoResponse for Error {
@@ -22,6 +27,24 @@ impl IntoResponse for Error {
         let (status_code, error_message) = match self {
             Error::InitializationError(ref e) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()),
             Error::PasswordHashingError(e) => (StatusCode::INTERNAL_SERVER_ERROR, e),
+            Error::Auth(auth_err) => match auth_err {
+                AuthError::InvalidCredentials => {
+                    (StatusCode::UNAUTHORIZED, "Invalid credentials".to_string())
+                }
+                AuthError::TokenExpired => {
+                    (StatusCode::UNAUTHORIZED, "Token has expired".to_string())
+                }
+                AuthError::InvalidTokenType => {
+                    (StatusCode::UNAUTHORIZED, "Invalid token type".to_string())
+                }
+                AuthError::MissingToken => (
+                    StatusCode::UNAUTHORIZED,
+                    "Authentication token required".to_string(),
+                ),
+                AuthError::JwtTokenError(_) => {
+                    (StatusCode::UNAUTHORIZED, "Authentication error".to_string())
+                }
+            },
         };
 
         let api_response = ApiResponse::error_with_code(status_code.into(), error_message);
