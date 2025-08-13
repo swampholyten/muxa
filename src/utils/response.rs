@@ -1,7 +1,8 @@
 use crate::errors::Result;
-use axum::Json;
+use axum::{Json, http::StatusCode};
 use serde::{Deserialize, Serialize};
 
+/// Represents a standardized API response structure for both successful and error outcomes.
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ApiResponse<T> {
@@ -59,7 +60,7 @@ impl<T> ApiResponse<T>
 where
     T: Serialize,
 {
-    /// Create a successful resopnse
+    /// Creates a new `ApiResponse` for a successful operation (HTTP 200 OK).
     pub fn success(data: T) -> Self {
         Self {
             success: true,
@@ -70,7 +71,7 @@ where
         }
     }
 
-    /// Create a successful paginated resopnse
+    /// Creates a new `ApiResponse` for a successful paginated response (HTTP 200 OK).
     pub fn success_paginated(data: T, pagination: PaginationMeta) -> Self {
         Self {
             success: true,
@@ -81,7 +82,7 @@ where
         }
     }
 
-    /// Create a created response (201)
+    /// Creates a new `ApiResponse` for a successful resource creation (HTTP 201 Created).
     pub fn created(data: T) -> Self {
         Self {
             success: true,
@@ -92,7 +93,7 @@ where
         }
     }
 
-    /// Create a no content response (204)
+    /// Creates a new `ApiResponse` for a successful operation with no content (HTTP 204 No Content).
     pub fn no_content(data: T) -> Self {
         Self {
             success: true,
@@ -104,8 +105,9 @@ where
     }
 }
 
+// Specialization for error responses where no data payload is expected.
 impl ApiResponse<()> {
-    /// Create an error response with custom status code
+    /// Creates a new `ApiResponse` for an error with a specific HTTP status code.
     pub fn error_with_code(status_code: u16, error_message: String) -> Self {
         Self {
             success: false,
@@ -116,7 +118,7 @@ impl ApiResponse<()> {
         }
     }
 
-    /// Create an error response
+    /// Creates a new `ApiResponse` for a general error (HTTP 500 Internal Server Error).
     pub fn error(error_message: String) -> Self {
         Self {
             success: false,
@@ -128,7 +130,7 @@ impl ApiResponse<()> {
     }
 }
 
-/// Type alias for convenient usage
+/// A convenient type alias for `Result` that directly returns a JSON `ApiResponse`.
 pub type ApiResult<T> = Result<Json<ApiResponse<T>>>;
 
 impl PaginationMeta {
@@ -155,6 +157,19 @@ impl PaginationMeta {
             } else {
                 None
             },
+        }
+    }
+}
+
+impl<T> axum::response::IntoResponse for ApiResponse<T>
+where
+    T: Serialize,
+{
+    fn into_response(self) -> axum::response::Response {
+        if let Ok(status_code) = StatusCode::from_u16(self.status_code) {
+            (status_code, Json(self)).into_response()
+        } else {
+            (StatusCode::INTERNAL_SERVER_ERROR, Json(self)).into_response()
         }
     }
 }
