@@ -28,8 +28,6 @@ pub struct Claims {
     pub iat: i64,
     pub jti: String,
     pub token_type: TokenType,
-    #[serde(default)]
-    pub roles: Vec<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -63,9 +61,9 @@ impl JwtManager {
     }
 
     /// Generate access and refresh token pair
-    pub fn generate_tokens(&self, user_id: &str, roles: Vec<String>) -> Result<TokenPair> {
-        let access_token = self.create_token(user_id, TokenType::Access, roles.clone())?;
-        let refresh_token = self.create_token(user_id, TokenType::Refresh, roles)?;
+    pub fn generate_tokens(&self, user_id: &str) -> Result<TokenPair> {
+        let access_token = self.create_token(user_id, TokenType::Access)?;
+        let refresh_token = self.create_token(user_id, TokenType::Refresh)?;
 
         Ok(TokenPair {
             access_token,
@@ -74,12 +72,7 @@ impl JwtManager {
         })
     }
 
-    fn create_token(
-        &self,
-        user_id: &str,
-        token_type: TokenType,
-        roles: Vec<String>,
-    ) -> Result<String> {
+    fn create_token(&self, user_id: &str, token_type: TokenType) -> Result<String> {
         let now = Utc::now();
         let duration = match token_type {
             TokenType::Access => self.access_duration,
@@ -92,7 +85,6 @@ impl JwtManager {
             iat: now.timestamp(),
             jti: Uuid::new_v4().to_string(),
             token_type,
-            roles,
         };
 
         let header = Header::new(Algorithm::HS256);
@@ -131,7 +123,7 @@ impl JwtManager {
 
     pub fn refresh_access_token(&self, refresh_token: &str) -> Result<String> {
         let claims = self.validate_refresh_token(refresh_token)?;
-        self.create_token(&claims.sub, TokenType::Access, claims.roles)
+        self.create_token(&claims.sub, TokenType::Access)
     }
 
     pub fn get_user_id(&self, token: &str) -> Option<String> {
@@ -158,15 +150,12 @@ mod tests {
     fn test_token_generation_and_validation() {
         let jwt = JwtManager::new("test-secret-key".to_string());
 
-        let tokens = jwt
-            .generate_tokens("user123", vec!["admin".to_string()])
-            .unwrap();
+        let tokens = jwt.generate_tokens("user123").unwrap();
 
         // Validate access token
         let claims = jwt.validate_access_token(&tokens.access_token).unwrap();
         assert_eq!(claims.sub, "user123");
         assert_eq!(claims.token_type, TokenType::Access);
-        assert!(claims.roles.contains(&"admin".to_string()));
 
         // Validate refresh token
         let refresh_claims = jwt.validate_refresh_token(&tokens.refresh_token).unwrap();
@@ -178,7 +167,7 @@ mod tests {
     fn test_token_refresh() {
         let jwt = JwtManager::new("test-secret-key".to_string());
 
-        let tokens = jwt.generate_tokens("user123", vec![]).unwrap();
+        let tokens = jwt.generate_tokens("user123").unwrap();
         let new_access_token = jwt.refresh_access_token(&tokens.refresh_token).unwrap();
 
         let claims = jwt.validate_access_token(&new_access_token).unwrap();
