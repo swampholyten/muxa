@@ -6,7 +6,7 @@ pub enum RepositoryError {
     Database(String),
 
     #[error("Entity not found")]
-    NotFound,
+    NotFound(String),
 
     #[error("Unique constraint violation: {0}")]
     UniqueViolation(String),
@@ -30,7 +30,7 @@ pub enum RepositoryError {
 impl From<sqlx::Error> for RepositoryError {
     fn from(err: sqlx::Error) -> Self {
         match &err {
-            sqlx::Error::RowNotFound => RepositoryError::NotFound,
+            sqlx::Error::RowNotFound => RepositoryError::NotFound(err.to_string()),
             sqlx::Error::Database(db_err) => {
                 let code = db_err.code().unwrap_or_default();
                 match code.as_ref() {

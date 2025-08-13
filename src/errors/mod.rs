@@ -61,9 +61,7 @@ impl IntoResponse for Error {
                 }
             },
             Error::Repository(repo_err) => match repo_err {
-                RepositoryError::NotFound => {
-                    (StatusCode::NOT_FOUND, "Resource not found".to_string())
-                }
+                RepositoryError::NotFound(msg) => (StatusCode::NOT_FOUND, msg),
                 RepositoryError::UniqueViolation(msg) => (StatusCode::CONFLICT, msg),
                 RepositoryError::ForeignKeyViolation(msg) => (StatusCode::BAD_REQUEST, msg),
                 _ => (

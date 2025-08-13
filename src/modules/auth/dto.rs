@@ -48,3 +48,8 @@ pub struct ChangePasswordDto {
     #[validate(must_match(other = "new_password", message = "Passwords do not match"))]
     pub confirm_new_password: String,
 }
+
+#[derive(Debug, Deserialize)]
+pub struct RefreshTokenDto {
+    pub refresh_token: String,
+}

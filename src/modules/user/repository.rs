@@ -49,7 +49,7 @@ impl UserRepositoryTrait for UserRepository {
             .bind(id)
             .fetch_optional(&self.pool)
             .await
-            .map_err(|_| RepositoryError::NotFound)?;
+            .map_err(|e| RepositoryError::NotFound(e.to_string()))?;
 
         Ok(result)
     }
@@ -65,7 +65,7 @@ impl UserRepositoryTrait for UserRepository {
             .bind(email)
             .fetch_optional(&self.pool)
             .await
-            .map_err(|_| RepositoryError::NotFound)?;
+            .map_err(|e| RepositoryError::NotFound(e.to_string()))?;
 
         Ok(result)
     }
@@ -82,7 +82,7 @@ impl UserRepositoryTrait for UserRepository {
             .bind(username)
             .fetch_optional(&self.pool)
             .await
-            .map_err(|_| RepositoryError::NotFound)?;
+            .map_err(|e| RepositoryError::NotFound(e.to_string()))?;
 
         Ok(result)
     }
@@ -119,7 +119,7 @@ impl UserRepositoryTrait for UserRepository {
             .map_err(|e| RepositoryError::Database(e.to_string()))?;
 
         if result.rows_affected() == 0 {
-            return Err(RepositoryError::NotFound.into());
+            return Err(RepositoryError::NotFound(format!("User with id {id} not found")).into());
         }
 
         Ok(())

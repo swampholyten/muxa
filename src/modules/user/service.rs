@@ -76,7 +76,7 @@ impl UserServiceTrait for UserService {
         self.validate_update_dto(&update)?;
 
         if self.repository.find_by_id(id).await?.is_none() {
-            return Err(RepositoryError::NotFound.into());
+            return Err(RepositoryError::NotFound(format!("User with id {id} not found")).into());
         }
 
         // Check if email is already taken by another user (if email is being updated)
@@ -93,7 +93,7 @@ impl UserServiceTrait for UserService {
     async fn delete_user(&self, id: Uuid) -> Result<()> {
         // Check if user exists first
         if self.repository.find_by_id(id).await?.is_none() {
-            return Err(RepositoryError::NotFound.into());
+            return Err(RepositoryError::NotFound(format!("User with id {id} not found")).into());
         }
 
         self.repository.delete(id).await

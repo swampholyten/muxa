@@ -44,7 +44,7 @@ pub async fn get_user_by_id(
         .user_service
         .get_user_by_id(user_id)
         .await?
-        .ok_or(RepositoryError::NotFound)?;
+        .ok_or_else(|| RepositoryError::NotFound(format!("User with id {user_id} not found")))?;
 
     let response = ApiResponse::success(user);
     Ok(Json(response))
