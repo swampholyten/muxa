@@ -30,16 +30,16 @@ pub struct ApiResponse<T> {
 #[serde(rename_all = "camelCase")]
 pub struct PaginationMeta {
     /// Current page number (1-based)
-    pub current_page: u32,
+    pub current_page: i32,
 
     /// Number of items per page
-    pub per_page: u32,
+    pub per_page: i32,
 
     /// Total number of items across all pages
-    pub total_items: u64,
+    pub total_items: i64,
 
     /// Total number of pages
-    pub total_pages: u32,
+    pub total_pages: i32,
 
     /// Whether there's a next page
     pub has_next_page: bool,
@@ -49,11 +49,11 @@ pub struct PaginationMeta {
 
     /// Next page number (if exists)
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub next_page: Option<u32>,
+    pub next_page: Option<i32>,
 
     /// Previous page number (if exists)
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub prev_page: Option<u32>,
+    pub prev_page: Option<i32>,
 }
 
 impl<T> ApiResponse<T>
@@ -94,11 +94,11 @@ where
     }
 
     /// Creates a new `ApiResponse` for a successful operation with no content (HTTP 204 No Content).
-    pub fn no_content(data: T) -> Self {
+    pub fn no_content() -> Self {
         Self {
             success: true,
             status_code: 204,
-            data: Some(data),
+            data: None,
             error_message: None,
             pagination: None,
         }
@@ -135,8 +135,8 @@ pub type ApiResult<T> = Result<Json<ApiResponse<T>>>;
 
 impl PaginationMeta {
     /// Create pagination metadata
-    pub fn new(current_page: u32, per_page: u32, total_items: u64) -> Self {
-        let total_pages = ((total_items as f64) / (per_page as f64)).ceil() as u32;
+    pub fn new(current_page: i32, per_page: i32, total_items: i64) -> Self {
+        let total_pages = ((total_items as f64) / (per_page as f64)).ceil() as i32;
         let has_next_page = current_page < total_pages;
         let has_prev_page = current_page > 1;
 
